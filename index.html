@@ -6,7 +6,7 @@
 <title>I KNOW THE SPOT — Не проходи мимо</title>
 <meta name="description" content="IKTS — городской путеводитель с картой необычных мест Москвы. Находки добавляют сами пользователи.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F4EDE0' stroke='%23294A36' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23294A36' stroke-width='2'/%3E%3Ccircle cx='20' cy='12' r='3.5' fill='%23E8742C'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <style>
@@ -87,16 +87,16 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
+<div id="demo" style="display:none;background:#E8742C;color:#fff;font:600 12px/1.4 Montserrat,sans-serif;padding:8px 20px;text-align:center"></div>
 <header><div class="hd" id="hd"></div></header>
 <main id="app" class="wrap"></main>
 <footer><div class="wrap"><div><b>I KNOW THE SPOT</b> · Не проходи мимо.<br>Учебный проект: городской путеводитель по необычным местам Москвы.</div><div>Карта © участники <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div></footer>
 <div id="toast"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="leaflet.js"></script>
 <script>
-const SUPABASE_URL=location.hostname.endsWith('vercel.app')?location.origin+'/sb':'https://rnbuuuujawkbplmmrstm.supabase.co';
+const SUPABASE_URL='https://rnbuuuujawkbplmmrstm.supabase.co';
 const SUPABASE_KEY='sb_publishable_oamZWPWmK5GMLl1YqeiMrA_qNlW_XiJ';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let sb=null,DEMO=false;
 const CATS=['Архитектура','Природа','Детали города','Скрытые места'];
 const ST={pending:'На проверке',needs_edit:'Нужны правки',rejected:'Отклонено',published:'Опубликовано',hidden:'Скрыто'};
 const S={user:null,profile:null,places:[],routes:[],posts:[],fav:new Set(),vis:new Set(),cat:'Все',q:'',sel:null};
@@ -328,11 +328,7 @@ function authForm(reg){
       h('a',{href:reg?'#/login':'#/register',class:'muted'},reg?'Уже есть аккаунт? Войти':'Нет аккаунта? Регистрация')));
   f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f);const b=$('#go');b.disabled=true;$('#er').textContent='';
     try{
-      if(reg){
-        const r=await fetch(SUPABASE_URL+'/functions/v1/register',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
-          body:JSON.stringify({email:d.get('email'),password:d.get('pass'),nickname:d.get('nick')})});
-        const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Не удалось зарегистрироваться');
-      }
+      if(reg)await doRegister(d.get('email'),d.get('pass'),d.get('nick'));
       const {error}=await sb.auth.signInWithPassword({email:String(d.get('email')).trim(),password:d.get('pass')});
       if(error)throw error;
       toast(reg?'Аккаунт создан, вы вошли!':'Вы вошли');go('#/cabinet');
@@ -402,7 +398,7 @@ async function pageCabinet(){
         h('button',{class:'btn sm',onclick:async()=>{const x=await sb.from('profiles').update({nickname:nick.value.trim()||'Исследователь'}).eq('id',S.user.id);if(x.error)toast(nice(x.error));else{toast('Сохранено');await loadUser()}}},'Сохранить')),
       h('p',{class:'muted',style:'margin:12px 0 0'},'Посещено мест: '+S.vis.size+' · в избранном: '+S.fav.size),
       h('div',{style:'margin-top:12px'},h('button',{class:'btn ghost sm',onclick:async()=>{await sb.auth.signOut();go('#/')}},'Выйти'))),
-    h('div',{class:'tabs'},tab('mine','Мои находки'),tab('fav','Избранное'),tab('vis','Я здесь был')),body);
+    h('div',{class:'tabs'},tab('mine','Мои находки'),tab('fav','Избранное'),tab('vis','Я здесь был')),h('div',{},body));
 }
 
 /* ---------- админ ---------- */
@@ -437,7 +433,7 @@ async function pageAdmin(){
   else body=await contentAdmin('posts');
   const pend=all.filter(p=>p.status==='pending').length;
   app.replaceChildren(h('div',{class:'hero2'},h('h1',{},'Админ-панель')),
-    h('div',{class:'tabs'},tab('mod','Модерация'+(pend?' ('+pend+')':'')),tab('all','Все точки'),tab('routes','Маршруты'),tab('posts','Блог')),body);
+    h('div',{class:'tabs'},tab('mod','Модерация'+(pend?' ('+pend+')':'')),tab('all','Все точки'),tab('routes','Маршруты'),tab('posts','Блог')),h('div',{},body));
 }
 async function contentAdmin(table,editRow){
   const isR=table==='routes';
@@ -479,6 +475,105 @@ async function contentAdmin(table,editRow){
   return h('div',{},form,list.length?list:h('div',{class:'empty'},'Пока пусто.'));
 }
 
+
+/* ---------- выбор сервера: настоящий (Supabase) или демо в браузере ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e);setTimeout(no,6000)})}
+async function pickBackend(){
+  let real=false;
+  if(!/[?&]demo\b/.test(location.search)){
+    try{const c=new AbortController();setTimeout(()=>c.abort(),4000);
+      const r=await fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_KEY},signal:c.signal});
+      if(r.ok){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);real=true}
+    }catch(e){}
+  }
+  if(!real){DEMO=true;sb=mockClient();
+    const d=$('#demo');d.style.display='block';
+    d.replaceChildren('Демо-режим: сервер недоступен, данные хранятся только в этом браузере. Вход администратора: admin@ikts.demo / admin12345  ',
+      h('a',{href:'#',style:'color:#fff;text-decoration:underline',onclick:e=>{e.preventDefault();if(confirm('Стереть все демо-данные?')){localStorage.removeItem('ikts_demo_v1');location.reload()}}},'Сбросить демо'));}
+}
+async function doRegister(email,pass,nick){
+  if(DEMO)return sb.register(email,pass,nick);
+  const r=await fetch(SUPABASE_URL+'/functions/v1/register',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
+    body:JSON.stringify({email,password:pass,nickname:nick})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Не удалось зарегистрироваться');
+}
+function mockClient(){
+  const K='ikts_demo_v1',now=()=>new Date().toISOString(),uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('Память браузера заполнена')}};
+  const seedP=[['Шуховская башня','Архитектура','Радиобашня инженера Владимира Шухова: ажурная конструкция из металлических сетчатых секций, которые «вставлены» друг в друга, как части подзорной трубы. Пример для демонстрации сайта.','ул. Шаболовка, 37','Шаболовка',55.7184,37.6118],
+   ['Дом Мельникова','Архитектура','Жилой дом архитектора Константина Мельникова, собранный из двух пересекающихся цилиндров, с десятками шестиугольных окон. Пример для демонстрации сайта.','Кривоарбатский пер., 10','Арбат',55.7490,37.5870],
+   ['Дом на набережной','Архитектура','Огромный жилой дом на Берсеневской набережной, один из самых узнаваемых силуэтов реки. Пример для демонстрации сайта.','ул. Серафимовича, 2','Замоскворечье',55.7430,37.6120],
+   ['Аптекарский огород','Природа','Старейший ботанический сад Москвы: тихие дорожки, пруды и оранжереи в нескольких минутах от шумного проспекта. Пример для демонстрации сайта.','пр. Мира, 26','Мещанский',55.7800,37.6355],
+   ['Нескучный сад','Природа','Старинный парк на высоком берегу Москвы-реки с тенистыми аллеями и видами на реку. Пример для демонстрации сайта.','Ленинский пр-т, 30','Донской',55.7109,37.5911],
+   ['Фонтан «Дружба народов»','Детали города','Золочёный фонтан на ВДНХ с фигурами девушек в национальных костюмах, символ выставки. Пример для демонстрации сайта.','проспект Мира, 119','ВДНХ',55.8266,37.6371],
+   ['Крутицкое подворье','Скрытые места','Старинный монастырский комплекс с расписными теремами и тихим двором, о котором знают не все москвичи. Пример для демонстрации сайта.','Крутицкая ул., 13','Крутицы',55.7314,37.6551]];
+  function seed(){
+    const places=seedP.map((p,i)=>({id:uid(),num:i+1,author_id:null,title:p[0],category:p[1],description:p[2],address:p[3],district:p[4],lat:p[5],lng:p[6],photo_url:null,source:'пример',status:'published',moderator_comment:null,created_at:new Date(Date.now()-i*3600e3).toISOString()}));
+    const id=t=>places.find(p=>p.title.startsWith(t)).id;
+    const r1={id:uid(),title:'Шухов и Мельников: инженерная архитектура',description:'Два необычных здания и река. Подойдёт для спокойной прогулки на полдня. Пример для демонстрации сайта.',district:'Центр',theme:'Архитектура',minutes:90,cover_url:null,place_ids:[id('Шухов'),id('Дом на'),id('Дом Мел')],is_top:true,published:true,created_at:now()};
+    const r2={id:uid(),title:'Зелёная прогулка',description:'Два тихих места, где можно отдохнуть от шума города. Пример для демонстрации сайта.',district:'Москва',theme:'Природа',minutes:120,cover_url:null,place_ids:[id('Нескуч'),id('Аптек')],is_top:true,published:true,created_at:now()};
+    const aid=uid();
+    return {seq:100,session:null,files:{},users:[{id:aid,email:'admin@ikts.demo',password:'admin12345'}],profiles:[{id:aid,nickname:'Модератор',is_admin:true}],
+      places,routes:[r1,r2],posts:[{id:uid(),title:'Куда сходить на выходных',body:'Собрали три идеи для прогулки: инженерная архитектура, тихий парк и спрятанный двор.\n\nВыбирайте маршрут по настроению и не забывайте отмечать места, где вы уже побывали. Пример записи для демонстрации сайта.',cover_url:null,place_ids:[id('Крутиц')],route_ids:[r1.id],published:true,created_at:now()}],favorites:[],visits:[]};
+  }
+  let db=null;try{db=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  if(!db){db=seed();save()}
+  const L=[];const cur=()=>db.users.find(u=>u.id===db.session)||null;
+  const fire=ev=>{const u=cur();L.forEach(f=>f(ev,u?{user:{id:u.id,email:u.email}}:null))};
+  const RLS={message:'new row violates row-level security policy'},CHK={message:'violates check constraint'};
+  class Q{
+    constructor(t){this.t=t;this.f=[];this.op='select';this.ord=null;this.one=false;this.row=null}
+    select(){return this} eq(k,v){this.f.push([k,v]);return this}
+    order(k,o){this.ord=[k,!(o&&o.ascending===false)];return this} maybeSingle(){this.one=true;return this}
+    insert(r){this.op='insert';this.row=r;return this} update(r){this.op='update';this.row=r;return this} delete(){this.op='delete';return this}
+    then(a,b){return Promise.resolve(this.run()).then(a,b)}
+    run(){
+      const me=cur(),pr=me&&db.profiles.find(p=>p.id===me.id),admin=!!(pr&&pr.is_admin),t=db[this.t],T=this.t;
+      const vis=r=>T==='places'?(r.status==='published'||(me&&r.author_id===me.id)||admin):(T==='routes'||T==='posts')?(r.published||admin):(T==='favorites'||T==='visits')?(me&&r.user_id===me.id):true;
+      const match=r=>this.f.every(([k,v])=>r[k]===v);
+      if(this.op==='select'){let rows=t.filter(r=>vis(r)&&match(r));
+        if(this.ord){const[k,a]=this.ord;rows.sort((x,y)=>(x[k]>y[k]?1:x[k]<y[k]?-1:0)*(a?1:-1))}
+        rows=rows.map(r=>({...r}));return{data:this.one?(rows[0]||null):rows,error:null}}
+      if(this.op==='insert'){const r={...this.row};
+        if(T==='places'){if(!me||r.author_id!==me.id||r.status!=='pending')return{error:RLS};
+          if(!r.title||r.title.length<3||!r.description||r.description.length<50)return{error:CHK};
+          r.num=++db.seq;r.id=uid();r.created_at=now();r.moderator_comment=null}
+        else if(T==='favorites'||T==='visits'){if(!me||r.user_id!==me.id)return{error:RLS};if(t.some(x=>x.user_id===r.user_id&&x.place_id===r.place_id))return{error:{message:'duplicate'}};r.created_at=now()}
+        else{if(!admin)return{error:RLS};r.id=uid();r.created_at=now()}
+        t.push(r);save();return{error:null}}
+      if(this.op==='update'){const rows=t.filter(r=>vis(r)&&match(r));
+        for(const r of rows){
+          if(T==='places'){const ok=me&&r.author_id===me.id&&['pending','needs_edit'].includes(r.status)&&this.row.status==='pending';if(!admin&&!ok)return{error:RLS}}
+          else if(T==='profiles'){if(!me||r.id!==me.id)return{error:RLS}}
+          else if(!admin)return{error:RLS};
+          Object.assign(r,T==='profiles'?{nickname:this.row.nickname}:this.row)}
+        save();return{error:null}}
+      const rows=t.filter(r=>vis(r)&&match(r));
+      for(const r of rows){const ok=T==='places'?(admin||(me&&r.author_id===me.id&&r.status!=='published')):(T==='favorites'||T==='visits')?true:admin;if(!ok)return{error:RLS}}
+      db[T]=t.filter(r=>!rows.includes(r));
+      if(T==='places'){const ids=rows.map(r=>r.id);db.favorites=db.favorites.filter(x=>!ids.includes(x.place_id));db.visits=db.visits.filter(x=>!ids.includes(x.place_id))}
+      save();return{error:null}}
+  }
+  return{
+    from:t=>new Q(t),
+    register(email,pass,nick){email=String(email||'').trim().toLowerCase();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error('Проверьте адрес почты');
+      if(String(pass).length<8)throw new Error('Пароль должен быть от 8 символов');
+      if(db.users.some(u=>u.email===email))throw new Error('Этот адрес уже зарегистрирован. Попробуйте войти.');
+      const id=uid();db.users.push({id,email,password:pass});db.profiles.push({id,nickname:(nick||'').trim().slice(0,40)||'Исследователь',is_admin:false});save()},
+    auth:{
+      async getSession(){const u=cur();return{data:{session:u?{user:{id:u.id,email:u.email}}:null}}},
+      async signInWithPassword({email,password}){const u=db.users.find(x=>x.email===String(email).trim().toLowerCase());
+        if(!u||u.password!==password)return{error:{message:'Invalid login credentials'}};db.session=u.id;save();fire('SIGNED_IN');return{data:{},error:null}},
+      async signOut(){db.session=null;save();fire('SIGNED_OUT');return{error:null}},
+      onAuthStateChange(cb){L.push(cb);return{data:{subscription:{unsubscribe(){}}}}}
+    },
+    storage:{from:()=>({
+      upload:(path,blob)=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>{db.files[path]=fr.result;save();res({error:null})};fr.onerror=()=>res({error:{message:'Не удалось сохранить фото'}});fr.readAsDataURL(blob)}),
+      getPublicUrl:p=>({data:{publicUrl:db.files[p]||null}})})}
+  };
+}
+
 /* ---------- роутер ---------- */
 let ready=false;
 function render(soft){
@@ -508,6 +603,7 @@ window.addEventListener('hashchange',()=>render());
 async function init(){
   $('#app').replaceChildren(h('p',{style:'padding:40px 0'},'Загрузка…'));
   try{
+    await pickBackend();
     const {data}=await sb.auth.getSession();S.user=data.session?data.session.user:null;
     await loadPublic();await loadUser();
   }catch(e){$('#app').replaceChildren(h('div',{class:'panel'},'Не удалось загрузить данные: '+nice(e)));}
