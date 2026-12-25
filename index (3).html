@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>I KNOW THE SPOT — Не проходи мимо</title>
+<meta name="description" content="IKTS — городской путеводитель с картой необычных мест Москвы. Находки добавляют сами пользователи.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F4EDE0' stroke='%23294A36' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23294A36' stroke-width='2'/%3E%3Ccircle cx='20' cy='12' r='3.5' fill='%23E8742C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Merriweather:wght@400;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F1EDDF;--paper:#F4EDE0;--ink:#294A36;--or:#E8742C;--sage:#9BB282;--card:#FAF7ED;--chip:#FFF8E9;--dark:#535B4A;--line:#D9D0B8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.5}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:1000}
+.hd{display:flex;align-items:center;gap:24px;padding:12px 20px;max-width:1180px;margin:0 auto;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo b{font-family:Merriweather,serif;font-size:24px}
+.logo small{display:block;font-size:10px;letter-spacing:.18em;color:var(--sage);font-weight:700}
+nav{display:flex;gap:22px;margin-left:auto;align-items:center;flex-wrap:wrap}
+nav a{text-decoration:none;font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:4px 0;border-bottom:2px solid transparent}
+nav a.on{color:var(--or);border-color:var(--or)}
+.btn{display:inline-block;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:700 12px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;text-decoration:none}
+.btn:hover{opacity:.88}.btn.or{background:var(--or)}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}.btn.sm{padding:6px 12px;font-size:11px}.btn.red{background:#a8412b}
+.hero{display:flex;gap:30px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;padding:34px 0 18px}
+.hero h1{margin:0;font-weight:800;font-size:clamp(30px,5vw,52px);line-height:1;color:var(--or);letter-spacing:-.01em;text-transform:uppercase}
+.hero h2{margin:6px 0 0;font-weight:300;font-size:clamp(26px,4.5vw,46px);line-height:1.05}
+.hero h2 b{color:var(--or);font-weight:700}
+.hr{min-width:260px;flex:0 1 380px;margin-left:auto}
+.count{font-size:12px;letter-spacing:.14em;font-weight:700;margin-bottom:8px}
+.count span{font-size:44px;font-weight:800;margin-right:8px;letter-spacing:0;vertical-align:middle;color:var(--ink)}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--chip);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;width:100%}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--sage);border-color:var(--sage)}
+input[type=checkbox]{width:auto}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.chip{background:var(--chip);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font:600 13px Montserrat,sans-serif;color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lbl{font-size:12px;letter-spacing:.14em;font-weight:700;margin:8px 0}
+.grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.mapbox{border-radius:22px;overflow:hidden;border:1.5px solid var(--line);background:#E6E4D6}
+#map,.minimap{height:520px;width:100%}.minimap{height:340px}
+.leaflet-tile-pane{filter:sepia(.35) saturate(.8) hue-rotate(-8deg) brightness(1.02)}
+.legend{padding:10px 16px;font-size:12px;letter-spacing:.1em;font-weight:600;background:var(--card);border-top:1px solid var(--line)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 4px 0 12px;vertical-align:-1px}
+.card{background:var(--card);border-radius:22px;border:1.5px solid var(--line);overflow:hidden}
+.card .ph{height:190px;background:var(--sage) center/cover;display:flex;align-items:center;justify-content:center;font-size:48px;color:#fff}
+.card .bd{padding:18px 20px 22px}
+.tag{color:var(--or);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.ser{font-family:Merriweather,serif;font-weight:700;margin:6px 0 8px;line-height:1.2}
+h3.ser{font-size:22px}
+.muted{color:#5d6b55;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.mc{background:var(--card);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;display:block;cursor:pointer}
+.mc .ph{height:120px;background:var(--sage) center/cover}
+.mc div.bd{padding:12px 16px 16px}
+.mc .ser{font-size:16px;margin:2px 0}
+section.blk{margin:46px 0}
+h2.sec{font-weight:800;font-size:28px;text-transform:uppercase;margin:0 0 4px}
+h2.sec em{font-style:normal;color:var(--or)}
+.hand{font-family:Caveat,cursive;font-size:22px;color:var(--or)}
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:26px;max-width:560px;margin:34px auto}
+.panel.w{max-width:900px}
+label{display:block;font-weight:600;font-size:13px;margin:14px 0 5px}
+.err{color:#a8412b;font-weight:600;margin-top:10px}
+.ok{color:#2f6b3f;font-weight:600}
+.st{display:inline-block;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--line)}
+.st.published{background:var(--sage);color:#fff}.st.pending{background:#f3d9a8}.st.needs_edit{background:#f0b99a}.st.rejected,.st.hidden{background:#ccc}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.item{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:14px 18px;margin:10px 0;flex-wrap:wrap}
+.item .tx{flex:1;min-width:220px}
+.hero2{padding:34px 0 6px}.hero2 h1{margin:0;font-size:clamp(28px,5vw,46px);font-weight:800;text-transform:uppercase;color:var(--or)}
+.prose p{max-width:720px;margin:0 0 14px}
+.cover{height:300px;border-radius:22px;background:var(--sage) center/cover;margin:16px 0}
+.pl{max-height:210px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--chip)}
+.pl label{margin:4px 0;font-weight:500}
+footer{margin-top:60px;background:var(--ink);color:var(--paper);padding:28px 0;font-size:13px}
+footer .wrap{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap}
+dialog{border:0;border-radius:20px;padding:24px;max-width:460px;width:92%;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:999px;z-index:3000;font-weight:600;display:none}
+.empty{padding:30px;text-align:center;color:#5d6b55;background:var(--card);border:1.5px dashed var(--line);border-radius:18px}
+</style>
+</head>
+<body>
+<div id="demo" style="display:none;background:#E8742C;color:#fff;font:600 12px/1.4 Montserrat,sans-serif;padding:8px 20px;text-align:center"></div>
+<header><div class="hd" id="hd"></div></header>
+<main id="app" class="wrap"></main>
+<footer><div class="wrap"><div><b>I KNOW THE SPOT</b> · Не проходи мимо.<br>Учебный проект: городской путеводитель по необычным местам Москвы.</div><div>Карта © участники <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div></div></footer>
+<div id="toast"></div>
+<script src="leaflet.js"></script>
+<script>
+const SUPABASE_URL='https://rnbuuuujawkbplmmrstm.supabase.co';
+const SUPABASE_KEY='sb_publishable_oamZWPWmK5GMLl1YqeiMrA_qNlW_XiJ';
+let sb=null,DEMO=false;
+const CATS=['Архитектура','Природа','Детали города','Скрытые места'];
+const ST={pending:'На проверке',needs_edit:'Нужны правки',rejected:'Отклонено',published:'Опубликовано',hidden:'Скрыто'};
+const S={user:null,profile:null,places:[],routes:[],posts:[],fav:new Set(),vis:new Set(),cat:'Все',q:'',sel:null};
+let map=null,layer=null;
+
+function h(tag,a,...kids){
+  const e=document.createElement(tag);let val;
+  for(const k in a||{}){const v=a[k];if(v==null||v===false)continue;
+    if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(k==='class')e.className=v;
+    else if(k==='value')val=v;
+    else if(k==='checked')e.checked=true;
+    else e.setAttribute(k,v===true?'':v)}
+  for(const c of kids.flat(9)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c))}
+  if(val!==undefined)e.value=val;
+  return e;
+}
+const $=(s,r=document)=>r.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+const pad=n=>String(n).padStart(2,'0');
+const pad3=n=>String(n).padStart(3,'0');
+const go=p=>{location.hash=p};
+const bg=u=>u?`background-image:url("${encodeURI(u)}")`:'';
+function nice(e){const m=(e&&e.message)||String(e);
+  if(/Invalid login/i.test(m))return'Неверная почта или пароль';
+  if(/row-level security/i.test(m))return'Нет доступа к этому действию';
+  if(/violates check constraint/i.test(m))return'Проверьте поля: название от 3 символов, описание от 50 символов';
+  if(/Failed to fetch|NetworkError/i.test(m))return'Нет связи с сервером. Проверьте интернет.';
+  return m}
+function walk(p){return`https://yandex.ru/maps/?rtext=~${p.lat},${p.lng}&rtt=pd`}
+function walkMany(ps){return`https://yandex.ru/maps/?rtext=${ps.map(p=>p.lat+','+p.lng).join('~')}&rtt=pd`}
+const pid=id=>S.places.find(p=>p.id===id);
+
+/* ---------- данные ---------- */
+async function loadPublic(){
+  const [a,b,c]=await Promise.all([
+    sb.from('places').select('*').eq('status','published').order('created_at',{ascending:false}),
+    sb.from('routes').select('*').eq('published',true).order('created_at',{ascending:false}),
+    sb.from('posts').select('*').eq('published',true).order('created_at',{ascending:false})]);
+  S.places=a.data||[];S.routes=b.data||[];S.posts=c.data||[];
+}
+async function loadUser(){
+  S.fav=new Set();S.vis=new Set();S.profile=null;
+  if(!S.user)return;
+  const [p,f,v]=await Promise.all([
+    sb.from('profiles').select('*').eq('id',S.user.id).maybeSingle(),
+    sb.from('favorites').select('place_id'),sb.from('visits').select('place_id')]);
+  S.profile=p.data;S.fav=new Set((f.data||[]).map(x=>x.place_id));S.vis=new Set((v.data||[]).map(x=>x.place_id));
+}
+async function toggle(table,set,id){
+  if(!S.user)return go('#/login');
+  const on=set.has(id);
+  const r=on?await sb.from(table).delete().eq('user_id',S.user.id).eq('place_id',id):await sb.from(table).insert({user_id:S.user.id,place_id:id});
+  if(r.error)return toast(nice(r.error));
+  on?set.delete(id):set.add(id);render(true);
+}
+function resize(file,max=1000){
+  return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{
+    const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>b?res(b):rej(new Error('Не удалось обработать фото')),'image/jpeg',.82)};
+    img.onerror=()=>rej(new Error('Это не картинка'));img.src=URL.createObjectURL(file)});
+}
+async function upload(file){
+  const blob=await resize(file);const path=`${S.user.id}/${Date.now()}.jpg`;
+  const r=await sb.storage.from('photos').upload(path,blob,{contentType:'image/jpeg'});
+  if(r.error)throw r.error;
+  return sb.storage.from('photos').getPublicUrl(path).data.publicUrl;
+}
+
+/* ---------- шапка ---------- */
+const icon=()=>{const n='http://www.w3.org/2000/svg';const s=document.createElementNS(n,'svg');s.setAttribute('viewBox','0 0 40 40');s.setAttribute('width','40');s.setAttribute('height','40');
+  s.innerHTML='<circle cx="20" cy="20" r="18" fill="#F4EDE0" stroke="#294A36" stroke-width="2.5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#294A36" stroke-width="2"/><path d="M6 24c5-6 9 4 14-1s9 3 14-2" fill="none" stroke="#9BB282" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="14" r="4" fill="#E8742C"/><circle cx="13" cy="17" r="2.2" fill="#E8742C"/>';return s};
+function header(route){
+  const L=(t,href,key)=>h('a',{href,class:route===key?'on':''},t);
+  const hd=$('#hd');hd.replaceChildren(
+    h('a',{class:'logo',href:'#/'},icon(),h('div',{},h('b',{},'IKTS.'),h('small',{},'I KNOW THE SPOT'))),
+    h('nav',{},L('О проекте','#/about','about'),L('Карта','#/','map'),L('Маршруты','#/routes','routes'),L('Блог','#/blog','blog'),
+      S.user?L('Кабинет','#/cabinet','cabinet'):L('Войти','#/login','login'),
+      S.profile&&S.profile.is_admin?L('Админ','#/admin','admin'):null,
+      h('a',{class:'btn',href:'#/add'},'+ Добавить')));
+}
+
+/* ---------- карточки ---------- */
+function catMark(c){return{Архитектура:'🏛',Природа:'🌿','Детали города':'🔎','Скрытые места':'🗝'}[c]||'📍'}
+function miniCard(p){return h('a',{class:'mc',href:'#/place/'+p.id},h('div',{class:'ph',style:bg(p.photo_url)}),
+  h('div',{class:'bd'},h('div',{class:'tag'},p.category),h('div',{class:'ser'},p.title),h('div',{class:'muted'},[p.district,p.category].filter(Boolean).join(' · '))))}
+function routeCard(r){const n=r.place_ids.length;return h('a',{class:'mc',href:'#/route/'+r.id},h('div',{class:'ph',style:bg(r.cover_url)}),
+  h('div',{class:'bd'},h('div',{class:'tag'},r.is_top?'Топ недели':(r.theme||'Маршрут')),h('div',{class:'ser'},r.title),
+  h('div',{class:'muted'},[n+' '+(n%10===1&&n!==11?'точка':'точек'),r.minutes?r.minutes+' мин':null,r.district].filter(Boolean).join(' · '))))}
+function postCard(p){return h('a',{class:'mc',href:'#/post/'+p.id},h('div',{class:'ph',style:bg(p.cover_url)}),
+  h('div',{class:'bd'},h('div',{class:'tag'},new Date(p.created_at).toLocaleDateString('ru-RU')),h('div',{class:'ser'},p.title),
+  h('div',{class:'muted'},(p.body||'').slice(0,90)+((p.body||'').length>90?'…':''))))}
+function actions(p){
+  return h('div',{class:'row',style:'margin-top:14px'},
+    h('a',{class:'btn',href:walk(p),target:'_blank',rel:'noopener'},'Открыть маршрут ›'),
+    S.user?[h('button',{class:'btn ghost sm',onclick:()=>toggle('favorites',S.fav,p.id)},S.fav.has(p.id)?'♥ В избранном':'♡ В избранное'),
+      h('button',{class:'btn ghost sm',onclick:()=>toggle('visits',S.vis,p.id)},S.vis.has(p.id)?'✓ Я здесь был':'Я здесь был')]:null);
+}
+function sideCard(p){
+  if(!p)return h('div',{class:'empty'},'Нажмите на метку на карте, чтобы открыть историю места.');
+  return h('div',{class:'card'},h('div',{class:'ph',style:bg(p.photo_url)},p.photo_url?'':catMark(p.category)),
+    h('div',{class:'bd'},h('div',{class:'tag'},p.category+' / № '+pad3(p.num)),h('h3',{class:'ser'},p.title),
+    h('p',{style:'margin:0'},p.description.length>230?p.description.slice(0,230)+'…':p.description),
+    h('p',{class:'muted'},[p.district,p.address].filter(Boolean).join(', ')),
+    h('a',{href:'#/place/'+p.id,class:'muted',style:'font-weight:700'},'Читать целиком →'),actions(p)));
+}
+
+/* ---------- карта ---------- */
+function newMap(el,view=[55.7558,37.6173],z=11){
+  const m=L.map(el,{scrollWheelZoom:false,attributionControl:false}).setView(view,z);L.control.attribution({prefix:false}).addTo(m);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
+  return m;
+}
+const dot=(p)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-14],html:'<div style="width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);background:'+(S.vis.has(p.id)?'#294A36':'#E8742C')+'"></div>'})});
+function filtered(){const q=S.q.trim().toLowerCase();
+  return S.places.filter(p=>(S.cat==='Все'||p.category===S.cat)&&(!q||(p.title+' '+p.description+' '+(p.address||'')+' '+(p.district||'')).toLowerCase().includes(q)))}
+function popupCard(p){return h('div',{style:'font-family:Montserrat,sans-serif;color:#294A36'},
+  p.photo_url?h('div',{style:'height:120px;border-radius:10px;margin-bottom:8px;background:#9BB282 center/cover;'+bg(p.photo_url)}):null,
+  h('div',{style:'color:#E8742C;font-size:11px;font-weight:700;letter-spacing:.1em'},p.category.toUpperCase()+' / № '+pad3(p.num)),
+  h('div',{style:'font:700 16px/1.25 Merriweather,serif;margin:4px 0 6px'},p.title),
+  h('div',{style:'font-size:13px;line-height:1.4;max-height:150px;overflow:auto'},p.description),
+  h('div',{style:'font-size:12px;color:#5d6b55;margin:6px 0'},[p.district,p.address].filter(Boolean).join(', ')),
+  h('a',{href:walk(p),target:'_blank',rel:'noopener',style:'display:inline-block;background:#294A36;color:#fff;border-radius:999px;padding:8px 14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-decoration:none'},'ОТКРЫТЬ МАРШРУТ ›'))}
+function drawMarkers(){
+  if(!map)return;layer.clearLayers();const ps=filtered();
+  ps.forEach(p=>{const mk=dot(p).addTo(layer);
+    mk.bindPopup(popupCard(p),{maxWidth:280,minWidth:230});
+    mk.on('click',()=>{S.sel=p.id;$('#side').replaceChildren(sideCard(p))})});
+  const n=$('#cnt');if(n)n.textContent=pad(ps.length);const t=$('#tot');if(t)t.textContent=ps.length+' '+(ps.length%10===1&&ps.length!==11?'точка':'точек');
+  const g=$('#last');if(g)g.replaceChildren(...ps.slice(0,3).map(miniCard));
+}
+
+/* ---------- страницы ---------- */
+function pageHome(){
+  const app=$('#app');
+  const chips=h('div',{class:'chips'},['Все',...CATS].map(c=>h('button',{class:'chip'+(S.cat===c?' on':''),onclick:()=>{S.cat=c;chips.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.textContent===c));drawMarkers()}},c==='Все'?'Все находки':c)));
+  const search=h('input',{type:'search',placeholder:'Найти что-то необычное…',value:S.q,oninput:e=>{S.q=e.target.value;drawMarkers()}});
+  const sel=S.sel&&pid(S.sel);
+  const tops=S.routes.filter(r=>r.is_top).slice(0,3);
+  app.replaceChildren(
+    h('div',{class:'hero'},h('div',{},h('h1',{},'Необычное рядом'),h('h2',{},'Не проходи ',h('b',{},'мимо.'))),
+      h('div',{class:'hr'},h('div',{class:'count'},h('span',{id:'cnt'},'00'),'НАХОДОК НА КАРТЕ'),search)),
+    chips,h('div',{class:'lbl',id:'tot'},''),
+    h('div',{class:'grid'},
+      h('div',{class:'mapbox'},h('div',{id:'map'}),h('div',{class:'legend'},'МОСКВА · нажми на метку, чтобы открыть историю',h('i',{style:'background:#E8742C'}),'не был',h('i',{style:'background:#294A36'}),'был')),
+      h('div',{id:'side'},sideCard(sel))),
+    h('section',{class:'blk'},h('div',{class:'hand'},'Свежее'),h('h2',{class:'sec'},'Последние ',h('em',{},'находки')),h('div',{class:'mini',id:'last',style:'margin-top:14px'})),
+    h('section',{class:'blk'},h('div',{class:'hand'},'Выбор редакции'),h('h2',{class:'sec'},'Топ маршрутов ',h('em',{},'недели')),
+      tops.length?h('div',{class:'mini',style:'margin-top:14px'},tops.map(routeCard)):h('div',{class:'empty',style:'margin-top:14px'},'Скоро здесь появятся маршруты недели.'),
+      h('p',{},h('a',{href:'#/routes',class:'muted',style:'font-weight:700'},'Все маршруты →'))),
+    h('section',{class:'blk'},h('div',{class:'hand'},'Блог'),h('h2',{class:'sec'},'Куда сходить ',h('em',{},'на этой неделе')),
+      S.posts.length?h('div',{class:'mini',style:'margin-top:14px'},S.posts.slice(0,3).map(postCard)):h('div',{class:'empty',style:'margin-top:14px'},'Первые подборки уже в пути.'),
+      h('p',{},h('a',{href:'#/blog',class:'muted',style:'font-weight:700'},'Все записи →'))));
+  if(map){map.remove();map=null}
+  map=newMap('map');layer=L.layerGroup().addTo(map);
+  if(sel)map.setView([sel.lat,sel.lng],13);
+  drawMarkers();
+}
+function pageAbout(){
+  const step=(n,t,d)=>h('div',{class:'card',style:'padding:20px'},h('div',{class:'tag'},'Шаг '+n),h('h3',{class:'ser'},t),h('p',{class:'muted',style:'margin:0'},d));
+  $('#app').replaceChildren(h('div',{class:'hero2'},h('h1',{},'О проекте')),
+    h('div',{class:'prose',style:'margin-top:14px'},
+      h('p',{},'I KNOW THE SPOT (IKTS) — городской путеводитель с интерактивной картой необычных мест Москвы: странной архитектуры, спрятанных двориков, смешных деталей и тихих уголков природы.'),
+      h('p',{},'Большинство точек добавляют сами горожане. Так получается сообщество людей, которые замечают город. Чтобы на карте не появилось лишнего, каждая находка сначала проходит проверку модератором.')),
+    h('div',{class:'mini',style:'margin:20px 0'},
+      step(1,'Заметь','Увидел что-то необычное — сфотографируй и запомни адрес.'),
+      step(2,'Добавь','Зарегистрируйся, отметь место на карте, напиши название и описание.'),
+      step(3,'Проверка','Модератор смотрит фото, адрес и описание, затем публикует или просит поправить.'),
+      step(4,'Иди и смотри','Находка появляется на карте. Отмечай «Я здесь был» и собирай избранное.')),
+    h('div',{class:'row'},h('a',{class:'btn',href:'#/add'},'Добавить находку'),h('a',{class:'btn ghost',href:'#/'},'На карту')));
+}
+function pagePlace(id){
+  const p=pid(id);if(!p)return $('#app').replaceChildren(h('div',{class:'panel'},'Место не найдено или ещё не опубликовано.'));
+  const m=h('div',{class:'minimap mapbox'});
+  $('#app').replaceChildren(h('div',{style:'padding-top:24px'},h('a',{href:'#/',class:'muted'},'← На карту')),
+    h('div',{class:'grid',style:'margin-top:14px'},
+      h('div',{},h('div',{class:'tag'},p.category+' / № '+pad3(p.num)),h('h1',{class:'ser',style:'font-size:34px'},p.title),
+        p.photo_url?h('div',{class:'cover',style:bg(p.photo_url)}):null,
+        h('div',{class:'prose'},p.description.split(/\n+/).map(t=>h('p',{},t))),
+        h('p',{class:'muted'},[p.district,p.address].filter(Boolean).join(', ')),
+        p.source?h('p',{class:'muted'},'Источник: '+p.source):null,actions(p)),
+      m));
+  const mp=newMap(m,[p.lat,p.lng],15);dot(p).addTo(mp);
+}
+function pageRoutes(){
+  $('#app').replaceChildren(h('div',{class:'hero2'},h('h1',{},'Маршруты')),h('p',{class:'muted'},'Готовые прогулки по находкам. Нажмите на маршрут, чтобы увидеть точки и открыть дорогу.'),
+    S.routes.length?h('div',{class:'mini',style:'margin-top:16px'},S.routes.map(routeCard)):h('div',{class:'empty'},'Маршрутов пока нет.'));
+}
+function pageRoute(id){
+  const r=S.routes.find(x=>x.id===id);if(!r)return $('#app').replaceChildren(h('div',{class:'panel'},'Маршрут не найден.'));
+  const ps=r.place_ids.map(pid).filter(Boolean);const m=h('div',{class:'minimap mapbox'});
+  $('#app').replaceChildren(h('div',{style:'padding-top:24px'},h('a',{href:'#/routes',class:'muted'},'← Все маршруты')),
+    h('div',{class:'grid',style:'margin-top:14px'},
+      h('div',{},h('div',{class:'tag'},r.is_top?'Топ недели':(r.theme||'Маршрут')),h('h1',{class:'ser',style:'font-size:34px'},r.title),
+        h('p',{class:'muted'},[r.district,r.minutes?r.minutes+' мин пешком':null].filter(Boolean).join(' · ')),
+        r.cover_url?h('div',{class:'cover',style:bg(r.cover_url)}):null,
+        h('div',{class:'prose'},(r.description||'').split(/\n+/).map(t=>h('p',{},t))),
+        ps.map((p,i)=>h('a',{href:'#/place/'+p.id,class:'item',style:'text-decoration:none'},h('div',{class:'tx'},h('div',{class:'tag'},'Точка '+(i+1)),h('b',{},p.title),h('div',{class:'muted'},p.district||p.category)))),
+        ps.length?h('a',{class:'btn',href:walkMany(ps),target:'_blank',rel:'noopener'},'Открыть маршрут ›'):null),
+      m));
+  const mp=newMap(m);const pts=ps.map(p=>[p.lat,p.lng]);
+  ps.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:L.divIcon({className:'',html:`<div style="background:#E8742C;color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;text-align:center;font:700 13px/22px Montserrat">${i+1}</div>`,iconSize:[26,26]})}).addTo(mp));
+  if(pts.length>1){L.polyline(pts,{color:'#294A36',weight:3,dashArray:'6 6'}).addTo(mp);mp.fitBounds(pts,{padding:[30,30]})}else if(pts.length)mp.setView(pts[0],14);
+}
+function pageBlog(){
+  $('#app').replaceChildren(h('div',{class:'hero2'},h('h1',{},'Блог')),h('p',{class:'muted'},'Подборки, идеи для прогулок и истории мест.'),
+    S.posts.length?h('div',{class:'mini',style:'margin-top:16px'},S.posts.map(postCard)):h('div',{class:'empty'},'Записей пока нет.'));
+}
+function pagePost(id){
+  const p=S.posts.find(x=>x.id===id);if(!p)return $('#app').replaceChildren(h('div',{class:'panel'},'Запись не найдена.'));
+  const ps=p.place_ids.map(pid).filter(Boolean),rs=p.route_ids.map(i=>S.routes.find(r=>r.id===i)).filter(Boolean);
+  $('#app').replaceChildren(h('div',{style:'padding-top:24px'},h('a',{href:'#/blog',class:'muted'},'← Блог')),
+    h('div',{class:'tag',style:'margin-top:14px'},new Date(p.created_at).toLocaleDateString('ru-RU')),h('h1',{class:'ser',style:'font-size:36px;max-width:760px'},p.title),
+    p.cover_url?h('div',{class:'cover',style:bg(p.cover_url)}):null,
+    h('div',{class:'prose'},(p.body||'').split(/\n+/).map(t=>h('p',{},t))),
+    ps.length||rs.length?h('section',{class:'blk'},h('div',{class:'hand'},'Идём?'),h('h2',{class:'sec'},'Предлагаем ',h('em',{},'сходить')),
+      h('div',{class:'mini',style:'margin-top:14px'},rs.map(routeCard),ps.map(miniCard))):null);
+}
+
+/* ---------- вход / регистрация ---------- */
+function authForm(reg){
+  const f=h('form',{},
+    reg?[h('label',{},'Имя на сайте'),h('input',{name:'nick',maxlength:40,placeholder:'Как вас называть',required:true})]:null,
+    h('label',{},'Почта'),h('input',{type:'email',name:'email',required:true,autocomplete:'email'}),
+    h('label',{},'Пароль'+(reg?' (не короче 8 символов)':'')),h('input',{type:'password',name:'pass',minlength:reg?8:1,required:true,autocomplete:reg?'new-password':'current-password'}),
+    h('div',{class:'err',id:'er'}),
+    h('div',{class:'row',style:'margin-top:18px'},h('button',{class:'btn or',id:'go'},reg?'Зарегистрироваться':'Войти'),
+      h('a',{href:reg?'#/login':'#/register',class:'muted'},reg?'Уже есть аккаунт? Войти':'Нет аккаунта? Регистрация')));
+  f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f);const b=$('#go');b.disabled=true;$('#er').textContent='';
+    try{
+      if(reg)await doRegister(d.get('email'),d.get('pass'),d.get('nick'));
+      const {error}=await sb.auth.signInWithPassword({email:String(d.get('email')).trim(),password:d.get('pass')});
+      if(error)throw error;
+      toast(reg?'Аккаунт создан, вы вошли!':'Вы вошли');go('#/cabinet');
+    }catch(x){$('#er').textContent=nice(x);b.disabled=false}};
+  return h('div',{class:'panel'},h('h1',{class:'ser',style:'margin-top:0'},reg?'Регистрация':'Вход'),f);
+}
+
+/* ---------- форма находки ---------- */
+function pageAdd(editId){
+  if(!S.user)return $('#app').replaceChildren(h('div',{class:'panel'},h('h1',{class:'ser',style:'margin-top:0'},'Добавить находку'),
+    h('p',{},'Чтобы добавить место, нужно войти в аккаунт. Это нужно, чтобы вы видели статус проверки в личном кабинете.'),
+    h('div',{class:'row'},h('a',{class:'btn or',href:'#/register'},'Регистрация'),h('a',{class:'btn ghost',href:'#/login'},'Войти'))));
+  (async()=>{
+    let old=null;if(editId){const r=await sb.from('places').select('*').eq('id',editId).maybeSingle();old=r.data}
+    let pos=old?{lat:old.lat,lng:old.lng}:null;let mk=null;
+    const mdiv=h('div',{class:'minimap mapbox',style:'margin-top:6px'});
+    const f=h('form',{},
+      h('label',{},'Название'),h('input',{name:'title',minlength:3,maxlength:80,required:true,value:old?old.title:'',placeholder:'Например: Дом с глазами'}),
+      h('label',{},'Категория'),h('select',{name:'cat',value:old?old.category:CATS[0]},CATS.map(c=>h('option',{},c))),
+      h('label',{},'Описание (от 50 символов)'),h('textarea',{name:'desc',rows:6,minlength:50,maxlength:2000,required:true,value:old?old.description:'',placeholder:'Что это за место, чем оно необычное, как его найти'}),
+      h('label',{},'Адрес'),h('input',{name:'addr',maxlength:200,value:old&&old.address||'',placeholder:'Улица, дом'}),
+      h('label',{},'Район'),h('input',{name:'dist',maxlength:60,value:old&&old.district||'',placeholder:'Например: Арбат'}),
+      h('label',{},'Место на карте (нажмите на карту)'),mdiv,
+      h('label',{},'Фото'+(old&&old.photo_url?' (можно оставить прежнее)':'')),h('input',{type:'file',name:'photo',accept:'image/*'}),
+      h('label',{},'Источник (необязательно)'),h('input',{name:'src',maxlength:300,value:old&&old.source||'',placeholder:'Ссылка или «видел сам»'}),
+      h('div',{class:'err',id:'er'}),
+      h('div',{class:'row',style:'margin-top:18px'},h('button',{class:'btn or',id:'go'},old?'Отправить снова':'Отправить на проверку')));
+    $('#app').replaceChildren(h('div',{class:'panel w'},h('h1',{class:'ser',style:'margin-top:0'},old?'Исправить находку':'Добавить находку'),
+      old&&old.moderator_comment?h('p',{class:'err'},'Комментарий модератора: '+old.moderator_comment):null,
+      h('p',{class:'muted'},'Перед публикацией находку проверит модератор: фото, адрес и описание.'),f));
+    const mp=newMap(mdiv,pos?[pos.lat,pos.lng]:undefined,pos?15:11);
+    const put=ll=>{pos={lat:+ll.lat.toFixed(6),lng:+ll.lng.toFixed(6)};if(mk)mk.setLatLng(ll);else mk=L.circleMarker(ll,{radius:10,color:'#fff',weight:3,fillColor:'#E8742C',fillOpacity:1}).addTo(mp)};
+    if(pos)put(pos);mp.on('click',e=>put(e.latlng));
+    f.onsubmit=async e=>{e.preventDefault();const d=new FormData(f);const er=$('#er'),b=$('#go');er.textContent='';
+      if(!pos){er.textContent='Отметьте место на карте';return}
+      b.disabled=true;b.textContent='Отправляем…';
+      try{
+        let url=old?old.photo_url:null;const file=d.get('photo');if(file&&file.size)url=await upload(file);
+        const row={title:d.get('title').trim(),category:d.get('cat'),description:d.get('desc').trim(),address:d.get('addr').trim()||null,district:d.get('dist').trim()||null,
+          lat:pos.lat,lng:pos.lng,photo_url:url,source:d.get('src').trim()||null,status:'pending',moderator_comment:null};
+        const r=old?await sb.from('places').update(row).eq('id',old.id):await sb.from('places').insert({...row,author_id:S.user.id});
+        if(r.error)throw r.error;toast('Отправлено на проверку!');go('#/cabinet');
+      }catch(x){er.textContent=nice(x);b.disabled=false;b.textContent='Отправить на проверку'}};
+  })();
+}
+
+/* ---------- кабинет ---------- */
+let cabTab='mine';
+async function pageCabinet(){
+  if(!S.user)return go('#/login');
+  const app=$('#app');app.replaceChildren(h('p',{},'Загрузка…'));
+  const r=await sb.from('places').select('*').eq('author_id',S.user.id).order('created_at',{ascending:false});
+  const mine=r.data||[];
+  const nick=h('input',{value:S.profile?S.profile.nickname:'',maxlength:40});
+  const tab=(k,t)=>h('button',{class:'chip'+(cabTab===k?' on':''),onclick:()=>{cabTab=k;pageCabinet()}},t);
+  let body;
+  if(cabTab==='mine')body=mine.length?mine.map(p=>h('div',{class:'item'},h('div',{class:'tx'},h('span',{class:'st '+p.status},ST[p.status]),h('div',{class:'ser',style:'font-size:17px'},p.title),
+      p.moderator_comment?h('div',{class:'err',style:'font-size:13px'},'Модератор: '+p.moderator_comment):null,h('div',{class:'muted'},p.category)),
+      h('div',{class:'row'},p.status==='published'?h('a',{class:'btn ghost sm',href:'#/place/'+p.id},'Открыть'):null,
+        p.status==='needs_edit'?h('a',{class:'btn sm or',href:'#/edit/'+p.id},'Исправить'):null,
+        p.status!=='published'?h('button',{class:'btn sm red',onclick:async()=>{if(!confirm('Удалить находку?'))return;const x=await sb.from('places').delete().eq('id',p.id);if(x.error)toast(nice(x.error));else pageCabinet()}},'Удалить'):null))):[h('div',{class:'empty'},'Вы пока ничего не добавляли.'),h('p',{},h('a',{class:'btn or',href:'#/add'},'Добавить первую находку'))];
+  else{const set=cabTab==='fav'?S.fav:S.vis;const ps=S.places.filter(p=>set.has(p.id));
+    body=ps.length?h('div',{class:'mini'},ps.map(miniCard)):h('div',{class:'empty'},cabTab==='fav'?'В избранном пусто. Нажмите ♡ на странице места.':'Отметки «Я здесь был» появятся здесь.')}
+  app.replaceChildren(h('div',{class:'hero2'},h('h1',{},'Личный кабинет')),
+    h('div',{class:'card',style:'padding:20px;margin:14px 0;max-width:560px'},h('div',{class:'muted'},S.user.email),
+      h('label',{},'Имя на сайте'),h('div',{class:'row'},h('div',{style:'flex:1;min-width:180px'},nick),
+        h('button',{class:'btn sm',onclick:async()=>{const x=await sb.from('profiles').update({nickname:nick.value.trim()||'Исследователь'}).eq('id',S.user.id);if(x.error)toast(nice(x.error));else{toast('Сохранено');await loadUser()}}},'Сохранить')),
+      h('p',{class:'muted',style:'margin:12px 0 0'},'Посещено мест: '+S.vis.size+' · в избранном: '+S.fav.size),
+      h('div',{style:'margin-top:12px'},h('button',{class:'btn ghost sm',onclick:async()=>{await sb.auth.signOut();go('#/')}},'Выйти'))),
+    h('div',{class:'tabs'},tab('mine','Мои находки'),tab('fav','Избранное'),tab('vis','Я здесь был')),h('div',{},body));
+}
+
+/* ---------- админ ---------- */
+let admTab='mod';
+async function pageAdmin(){
+  if(!S.user)return go('#/login');
+  if(!S.profile||!S.profile.is_admin)return $('#app').replaceChildren(h('div',{class:'panel'},'Эта страница только для администратора.'));
+  const app=$('#app');app.replaceChildren(h('p',{},'Загрузка…'));
+  const tab=(k,t)=>h('button',{class:'chip'+(admTab===k?' on':''),onclick:()=>{admTab=k;pageAdmin()}},t);
+  const all=(await sb.from('places').select('*').order('created_at',{ascending:false})).data||[];
+  const prof={};((await sb.from('profiles').select('id,nickname')).data||[]).forEach(p=>prof[p.id]=p.nickname);
+  const setSt=async(p,status,comment)=>{const x=await sb.from('places').update({status,moderator_comment:comment||null}).eq('id',p.id);if(x.error)toast(nice(x.error));else{toast('Готово');await loadPublic();pageAdmin()}};
+  const ask=(p,status,title)=>{const ta=h('textarea',{rows:4,placeholder:'Что нужно исправить / причина'});
+    const d=h('dialog',{},h('h3',{class:'ser',style:'margin-top:0'},title),ta,h('div',{class:'row',style:'margin-top:14px'},
+      h('button',{class:'btn or sm',onclick:()=>{if(!ta.value.trim())return;d.close();setSt(p,status,ta.value.trim())}},'Отправить'),h('button',{class:'btn ghost sm',onclick:()=>d.close()},'Отмена')));
+    document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()};
+  let body;
+  if(admTab==='mod'){const q=all.filter(p=>p.status==='pending');
+    body=q.length?q.map(p=>h('div',{class:'item'},h('div',{class:'tx'},h('div',{class:'tag'},p.category+' · автор: '+(prof[p.author_id]||'—')),h('div',{class:'ser',style:'font-size:18px'},p.title),
+      h('div',{style:'font-size:14px'},p.description),h('div',{class:'muted'},[p.district,p.address].filter(Boolean).join(', ')+' · '+p.lat+', '+p.lng),
+      p.source?h('div',{class:'muted'},'Источник: '+p.source):null,
+      h('div',{class:'row',style:'margin-top:8px'},h('a',{class:'btn ghost sm',href:walk(p),target:'_blank',rel:'noopener'},'Проверить на карте'))),
+      h('div',{class:'row'},p.photo_url?h('img',{src:p.photo_url,alt:'',style:'width:140px;height:100px;object-fit:cover;border-radius:12px'}):h('span',{class:'muted'},'без фото'),
+        h('button',{class:'btn sm',onclick:()=>setSt(p,'published')},'Опубликовать'),
+        h('button',{class:'btn sm or',onclick:()=>ask(p,'needs_edit','Что исправить?')},'На доработку'),
+        h('button',{class:'btn sm red',onclick:()=>ask(p,'rejected','Причина отказа')},'Отклонить')))):h('div',{class:'empty'},'Очередь пуста. Новых заявок нет.')}
+  else if(admTab==='all')body=all.filter(p=>p.status!=='pending').map(p=>h('div',{class:'item'},h('div',{class:'tx'},h('span',{class:'st '+p.status},ST[p.status]),h('div',{class:'ser',style:'font-size:17px'},p.title),h('div',{class:'muted'},p.category+' · '+(prof[p.author_id]||'пример'))),
+    h('div',{class:'row'},p.status==='published'?h('button',{class:'btn sm ghost',onclick:()=>setSt(p,'hidden',null)},'Скрыть'):null,
+      p.status==='hidden'?h('button',{class:'btn sm',onclick:()=>setSt(p,'published',null)},'Вернуть'):null,
+      h('button',{class:'btn sm red',onclick:async()=>{if(!confirm('Удалить навсегда?'))return;const x=await sb.from('places').delete().eq('id',p.id);if(x.error)toast(nice(x.error));else{await loadPublic();pageAdmin()}}},'Удалить'))));
+  else if(admTab==='routes')body=await contentAdmin('routes');
+  else body=await contentAdmin('posts');
+  const pend=all.filter(p=>p.status==='pending').length;
+  app.replaceChildren(h('div',{class:'hero2'},h('h1',{},'Админ-панель')),
+    h('div',{class:'tabs'},tab('mod','Модерация'+(pend?' ('+pend+')':'')),tab('all','Все точки'),tab('routes','Маршруты'),tab('posts','Блог')),h('div',{},body));
+}
+async function contentAdmin(table,editRow){
+  const isR=table==='routes';
+  const rows=(await sb.from(table).select('*').order('created_at',{ascending:false})).data||[];
+  const cur=editRow||null;
+  const chosen=cur?[...cur.place_ids]:[];const chosenR=cur&&cur.route_ids?[...cur.route_ids]:[];
+  const form=h('form',{class:'card',style:'padding:20px;margin-bottom:20px'});
+  const draw=()=>{
+    const pl=h('div',{class:'pl'},S.places.map(p=>h('label',{},h('input',{type:'checkbox',checked:chosen.includes(p.id),onchange:e=>{const i=chosen.indexOf(p.id);if(e.target.checked&&i<0)chosen.push(p.id);if(!e.target.checked&&i>=0)chosen.splice(i,1);draw0()}}),' '+p.title,h('span',{class:'muted',id:'n'+p.id})))); 
+    return pl};
+  const pl=draw();
+  const draw0=()=>{S.places.forEach(p=>{const s=$('#n'+p.id,form);if(s){const i=chosen.indexOf(p.id);s.textContent=i>=0?'  → точка '+(i+1):''}})};
+  const rl=!isR?h('div',{class:'pl'},S.routes.map(r=>h('label',{},h('input',{type:'checkbox',checked:chosenR.includes(r.id),onchange:e=>{const i=chosenR.indexOf(r.id);if(e.target.checked&&i<0)chosenR.push(r.id);if(!e.target.checked&&i>=0)chosenR.splice(i,1)}}),' '+r.title))):null;
+  form.append(h('h3',{class:'ser',style:'margin-top:0'},cur?'Редактировать':(isR?'Новый маршрут':'Новая запись')),
+    h('label',{},'Название'),h('input',{name:'title',required:true,minlength:3,value:cur?cur.title:''}),
+    h('label',{},isR?'Описание':'Текст (абзацы — через пустую строку)'),h('textarea',{name:'text',rows:isR?3:8,value:cur?(isR?cur.description:cur.body):''}),
+    isR?h('div',{class:'row'},h('div',{style:'flex:1;min-width:160px'},h('label',{},'Район'),h('input',{name:'dist',value:cur&&cur.district||''})),
+      h('div',{style:'flex:1;min-width:160px'},h('label',{},'Тема'),h('input',{name:'theme',value:cur&&cur.theme||''})),
+      h('div',{style:'width:120px'},h('label',{},'Минут'),h('input',{name:'min',type:'number',min:5,max:600,value:cur&&cur.minutes||''}))):null,
+    h('label',{},'Обложка'+(cur&&cur.cover_url?' (оставьте пустым, чтобы не менять)':'')),h('input',{type:'file',name:'cover',accept:'image/*'}),
+    h('label',{},'Точки'+(isR?' (порядок = порядок отметки)':' в блоке «Предлагаем сходить»')),pl,
+    rl?[h('label',{},'Маршруты в блоке «Предлагаем сходить»'),rl]:null,
+    h('div',{class:'row',style:'margin-top:14px'},isR?h('label',{style:'margin:0'},h('input',{type:'checkbox',name:'top',checked:cur&&cur.is_top}),' Топ маршрутов недели'):null,
+      h('label',{style:'margin:0'},h('input',{type:'checkbox',name:'pub',checked:cur?cur.published:true}),' Опубликовано')),
+    h('div',{class:'err',id:'er'}),
+    h('div',{class:'row',style:'margin-top:14px'},h('button',{class:'btn or'},'Сохранить'),cur?h('button',{type:'button',class:'btn ghost',onclick:()=>pageAdmin()},'Отмена'):null));
+  setTimeout(draw0,0);
+  form.onsubmit=async e=>{e.preventDefault();const d=new FormData(form);$('#er').textContent='';
+    try{let cover=cur?cur.cover_url:null;const f=d.get('cover');if(f&&f.size)cover=await upload(f);
+      const row=isR?{title:d.get('title').trim(),description:d.get('text')||'',district:d.get('dist')||null,theme:d.get('theme')||null,minutes:d.get('min')?+d.get('min'):null,cover_url:cover,place_ids:chosen,is_top:!!d.get('top'),published:!!d.get('pub')}
+        :{title:d.get('title').trim(),body:d.get('text')||'',cover_url:cover,place_ids:chosen,route_ids:chosenR,published:!!d.get('pub')};
+      const r=cur?await sb.from(table).update(row).eq('id',cur.id):await sb.from(table).insert(row);if(r.error)throw r.error;
+      toast('Сохранено');await loadPublic();pageAdmin();
+    }catch(x){$('#er').textContent=nice(x)}};
+  const list=rows.map(r=>h('div',{class:'item'},h('div',{class:'tx'},isR&&r.is_top?h('span',{class:'st published'},'Топ недели'):null,' ',!r.published?h('span',{class:'st hidden'},'Скрыто'):null,h('div',{class:'ser',style:'font-size:17px'},r.title)),
+    h('div',{class:'row'},h('button',{class:'btn sm ghost',onclick:async()=>{const c=await contentAdmin(table,r);$('#app').lastChild.replaceWith(c)}},'Изменить'),
+      isR?h('button',{class:'btn sm ghost',onclick:async()=>{const x=await sb.from('routes').update({is_top:!r.is_top}).eq('id',r.id);if(x.error)toast(nice(x.error));else{await loadPublic();pageAdmin()}}},r.is_top?'Убрать из топа':'В топ недели'):null,
+      h('button',{class:'btn sm red',onclick:async()=>{if(!confirm('Удалить?'))return;const x=await sb.from(table).delete().eq('id',r.id);if(x.error)toast(nice(x.error));else{await loadPublic();pageAdmin()}}},'Удалить'))));
+  return h('div',{},form,list.length?list:h('div',{class:'empty'},'Пока пусто.'));
+}
+
+
+/* ---------- выбор сервера: настоящий (Supabase) или демо в браузере ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.append(e);setTimeout(no,6000)})}
+async function pickBackend(){
+  let real=false;
+  if(!/[?&]demo\b/.test(location.search)){
+    try{const c=new AbortController();setTimeout(()=>c.abort(),4000);
+      const r=await fetch(SUPABASE_URL+'/auth/v1/settings',{headers:{apikey:SUPABASE_KEY},signal:c.signal});
+      if(r.ok){await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);real=true}
+    }catch(e){}
+  }
+  if(!real){DEMO=true;sb=mockClient();
+    const d=$('#demo');d.style.display='block';
+    d.replaceChildren('Демо-режим: сервер недоступен, данные хранятся только в этом браузере. Вход администратора: admin@ikts.demo / admin12345  ',
+      h('a',{href:'#',style:'color:#fff;text-decoration:underline',onclick:e=>{e.preventDefault();if(confirm('Стереть все демо-данные?')){localStorage.removeItem('ikts_demo_v1');location.reload()}}},'Сбросить демо'));}
+}
+async function doRegister(email,pass,nick){
+  if(DEMO)return sb.register(email,pass,nick);
+  const r=await fetch(SUPABASE_URL+'/functions/v1/register',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
+    body:JSON.stringify({email,password:pass,nickname:nick})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Не удалось зарегистрироваться');
+}
+function mockClient(){
+  const K='ikts_demo_v1',now=()=>new Date().toISOString(),uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random());
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){toast('Память браузера заполнена')}};
+  const seedP=[['Шуховская башня','Архитектура','Радиобашня инженера Владимира Шухова: ажурная конструкция из металлических сетчатых секций, которые «вставлены» друг в друга, как части подзорной трубы. Пример для демонстрации сайта.','ул. Шаболовка, 37','Шаболовка',55.7184,37.6118],
+   ['Дом Мельникова','Архитектура','Жилой дом архитектора Константина Мельникова, собранный из двух пересекающихся цилиндров, с десятками шестиугольных окон. Пример для демонстрации сайта.','Кривоарбатский пер., 10','Арбат',55.7490,37.5870],
+   ['Дом на набережной','Архитектура','Огромный жилой дом на Берсеневской набережной, один из самых узнаваемых силуэтов реки. Пример для демонстрации сайта.','ул. Серафимовича, 2','Замоскворечье',55.7430,37.6120],
+   ['Аптекарский огород','Природа','Старейший ботанический сад Москвы: тихие дорожки, пруды и оранжереи в нескольких минутах от шумного проспекта. Пример для демонстрации сайта.','пр. Мира, 26','Мещанский',55.7800,37.6355],
+   ['Нескучный сад','Природа','Старинный парк на высоком берегу Москвы-реки с тенистыми аллеями и видами на реку. Пример для демонстрации сайта.','Ленинский пр-т, 30','Донской',55.7109,37.5911],
+   ['Фонтан «Дружба народов»','Детали города','Золочёный фонтан на ВДНХ с фигурами девушек в национальных костюмах, символ выставки. Пример для демонстрации сайта.','проспект Мира, 119','ВДНХ',55.8266,37.6371],
+   ['Крутицкое подворье','Скрытые места','Старинный монастырский комплекс с расписными теремами и тихим двором, о котором знают не все москвичи. Пример для демонстрации сайта.','Крутицкая ул., 13','Крутицы',55.7314,37.6551]];
+  function seed(){
+    const places=seedP.map((p,i)=>({id:uid(),num:i+1,author_id:null,title:p[0],category:p[1],description:p[2],address:p[3],district:p[4],lat:p[5],lng:p[6],photo_url:null,source:'пример',status:'published',moderator_comment:null,created_at:new Date(Date.now()-i*3600e3).toISOString()}));
+    const id=t=>places.find(p=>p.title.startsWith(t)).id;
+    const r1={id:uid(),title:'Шухов и Мельников: инженерная архитектура',description:'Два необычных здания и река. Подойдёт для спокойной прогулки на полдня. Пример для демонстрации сайта.',district:'Центр',theme:'Архитектура',minutes:90,cover_url:null,place_ids:[id('Шухов'),id('Дом на'),id('Дом Мел')],is_top:true,published:true,created_at:now()};
+    const r2={id:uid(),title:'Зелёная прогулка',description:'Два тихих места, где можно отдохнуть от шума города. Пример для демонстрации сайта.',district:'Москва',theme:'Природа',minutes:120,cover_url:null,place_ids:[id('Нескуч'),id('Аптек')],is_top:true,published:true,created_at:now()};
+    const aid=uid();
+    return {seq:100,session:null,files:{},users:[{id:aid,email:'admin@ikts.demo',password:'admin12345'}],profiles:[{id:aid,nickname:'Модератор',is_admin:true}],
+      places,routes:[r1,r2],posts:[{id:uid(),title:'Куда сходить на выходных',body:'Собрали три идеи для прогулки: инженерная архитектура, тихий парк и спрятанный двор.\n\nВыбирайте маршрут по настроению и не забывайте отмечать места, где вы уже побывали. Пример записи для демонстрации сайта.',cover_url:null,place_ids:[id('Крутиц')],route_ids:[r1.id],published:true,created_at:now()}],favorites:[],visits:[]};
+  }
+  let db=null;try{db=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  if(!db){db=seed();save()}
+  const L=[];const cur=()=>db.users.find(u=>u.id===db.session)||null;
+  const fire=ev=>{const u=cur();L.forEach(f=>f(ev,u?{user:{id:u.id,email:u.email}}:null))};
+  const RLS={message:'new row violates row-level security policy'},CHK={message:'violates check constraint'};
+  class Q{
+    constructor(t){this.t=t;this.f=[];this.op='select';this.ord=null;this.one=false;this.row=null}
+    select(){return this} eq(k,v){this.f.push([k,v]);return this}
+    order(k,o){this.ord=[k,!(o&&o.ascending===false)];return this} maybeSingle(){this.one=true;return this}
+    insert(r){this.op='insert';this.row=r;return this} update(r){this.op='update';this.row=r;return this} delete(){this.op='delete';return this}
+    then(a,b){return Promise.resolve(this.run()).then(a,b)}
+    run(){
+      const me=cur(),pr=me&&db.profiles.find(p=>p.id===me.id),admin=!!(pr&&pr.is_admin),t=db[this.t],T=this.t;
+      const vis=r=>T==='places'?(r.status==='published'||(me&&r.author_id===me.id)||admin):(T==='routes'||T==='posts')?(r.published||admin):(T==='favorites'||T==='visits')?(me&&r.user_id===me.id):true;
+      const match=r=>this.f.every(([k,v])=>r[k]===v);
+      if(this.op==='select'){let rows=t.filter(r=>vis(r)&&match(r));
+        if(this.ord){const[k,a]=this.ord;rows.sort((x,y)=>(x[k]>y[k]?1:x[k]<y[k]?-1:0)*(a?1:-1))}
+        rows=rows.map(r=>({...r}));return{data:this.one?(rows[0]||null):rows,error:null}}
+      if(this.op==='insert'){const r={...this.row};
+        if(T==='places'){if(!me||r.author_id!==me.id||r.status!=='pending')return{error:RLS};
+          if(!r.title||r.title.length<3||!r.description||r.description.length<50)return{error:CHK};
+          r.num=++db.seq;r.id=uid();r.created_at=now();r.moderator_comment=null}
+        else if(T==='favorites'||T==='visits'){if(!me||r.user_id!==me.id)return{error:RLS};if(t.some(x=>x.user_id===r.user_id&&x.place_id===r.place_id))return{error:{message:'duplicate'}};r.created_at=now()}
+        else{if(!admin)return{error:RLS};r.id=uid();r.created_at=now()}
+        t.push(r);save();return{error:null}}
+      if(this.op==='update'){const rows=t.filter(r=>vis(r)&&match(r));
+        for(const r of rows){
+          if(T==='places'){const ok=me&&r.author_id===me.id&&['pending','needs_edit'].includes(r.status)&&this.row.status==='pending';if(!admin&&!ok)return{error:RLS}}
+          else if(T==='profiles'){if(!me||r.id!==me.id)return{error:RLS}}
+          else if(!admin)return{error:RLS};
+          Object.assign(r,T==='profiles'?{nickname:this.row.nickname}:this.row)}
+        save();return{error:null}}
+      const rows=t.filter(r=>vis(r)&&match(r));
+      for(const r of rows){const ok=T==='places'?(admin||(me&&r.author_id===me.id&&r.status!=='published')):(T==='favorites'||T==='visits')?true:admin;if(!ok)return{error:RLS}}
+      db[T]=t.filter(r=>!rows.includes(r));
+      if(T==='places'){const ids=rows.map(r=>r.id);db.favorites=db.favorites.filter(x=>!ids.includes(x.place_id));db.visits=db.visits.filter(x=>!ids.includes(x.place_id))}
+      save();return{error:null}}
+  }
+  return{
+    from:t=>new Q(t),
+    register(email,pass,nick){email=String(email||'').trim().toLowerCase();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error('Проверьте адрес почты');
+      if(String(pass).length<8)throw new Error('Пароль должен быть от 8 символов');
+      if(db.users.some(u=>u.email===email))throw new Error('Этот адрес уже зарегистрирован. Попробуйте войти.');
+      const id=uid();db.users.push({id,email,password:pass});db.profiles.push({id,nickname:(nick||'').trim().slice(0,40)||'Исследователь',is_admin:false});save()},
+    auth:{
+      async getSession(){const u=cur();return{data:{session:u?{user:{id:u.id,email:u.email}}:null}}},
+      async signInWithPassword({email,password}){const u=db.users.find(x=>x.email===String(email).trim().toLowerCase());
+        if(!u||u.password!==password)return{error:{message:'Invalid login credentials'}};db.session=u.id;save();fire('SIGNED_IN');return{data:{},error:null}},
+      async signOut(){db.session=null;save();fire('SIGNED_OUT');return{error:null}},
+      onAuthStateChange(cb){L.push(cb);return{data:{subscription:{unsubscribe(){}}}}}
+    },
+    storage:{from:()=>({
+      upload:(path,blob)=>new Promise(res=>{const fr=new FileReader();fr.onload=()=>{db.files[path]=fr.result;save();res({error:null})};fr.onerror=()=>res({error:{message:'Не удалось сохранить фото'}});fr.readAsDataURL(blob)}),
+      getPublicUrl:p=>({data:{publicUrl:db.files[p]||null}})})}
+  };
+}
+
+/* ---------- роутер ---------- */
+let ready=false;
+function render(soft){
+  if(!ready)return;
+  const parts=(location.hash||'#/').slice(2).split('/');const r=parts[0]||'map';
+  header({'':'map',map:'map',place:'map',about:'about',routes:'routes',route:'routes',blog:'blog',post:'blog',add:'add',edit:'add',login:'login',register:'login',cabinet:'cabinet',admin:'admin'}[r]);
+  if(!soft)window.scrollTo(0,0);
+  if(map&&r!=='map'){map.remove();map=null}
+  const a=$('#app');
+  switch(r){
+    case'about':return pageAbout();
+    case'place':return pagePlace(parts[1]);
+    case'routes':return pageRoutes();
+    case'route':return pageRoute(parts[1]);
+    case'blog':return pageBlog();
+    case'post':return pagePost(parts[1]);
+    case'add':return pageAdd();
+    case'edit':return pageAdd(parts[1]);
+    case'login':return S.user?go('#/cabinet'):a.replaceChildren(authForm(false));
+    case'register':return S.user?go('#/cabinet'):a.replaceChildren(authForm(true));
+    case'cabinet':return pageCabinet();
+    case'admin':return pageAdmin();
+    default:return pageHome();
+  }
+}
+window.addEventListener('hashchange',()=>render());
+async function init(){
+  $('#app').replaceChildren(h('p',{style:'padding:40px 0'},'Загрузка…'));
+  try{
+    await pickBackend();
+    const {data}=await sb.auth.getSession();S.user=data.session?data.session.user:null;
+    await loadPublic();await loadUser();
+  }catch(e){$('#app').replaceChildren(h('div',{class:'panel'},'Не удалось загрузить данные: '+nice(e)));}
+  ready=true;render();
+  sb.auth.onAuthStateChange(async(ev,s)=>{const u=s?s.user:null;if((u&&u.id)===(S.user&&S.user.id))return;S.user=u;await loadUser();render(true)});
+}
+init();
+</script>
+</body>
+</html>
